@@ -3,140 +3,70 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>C MAO - الكرات الذهبية</title>
+<title>C MAO</title>
 <style>
-body{margin:0;background:#87CEEB;overflow:hidden;font-family:Arial;touch-action:none}
+body{margin:0;overflow:hidden;font-family:Arial;touch-action:none;background:#87CEEB}
 canvas{width:100vw;height:100vh;display:block}
-#hud{position:fixed;top:10px;left:0;right:0;text-align:center;color:#000;font-weight:bold;z-index:10}
+#hud{position:fixed;top:10px;left:0;right:0;text-align:center;font-weight:bold;z-index:10}
 #powerBar{width:220px;height:16px;background:#ddd;border:2px solid #000;border-radius:10px;margin:6px auto;overflow:hidden}
 #powerFill{height:100%;width:0%;background:red}
 #powerText{font-size:14px;background:#fff;display:inline-block;padding:4px 10px;border-radius:10px}
 #msg{position:fixed;top:45%;left:0;right:0;text-align:center;font-size:28px;font-weight:bold;color:#fff;text-shadow:2px 2px 0 #000;display:none;z-index:20}
 button{padding:12px 22px;font-size:18px;background:#ffcc00;border:2px solid #000;border-radius:12px;font-weight:bold;margin-top:10px}
-/* اللوبي - الحديقة */
-#lobby{position:fixed;top:0;left:0;right:0;bottom:0;background:url('lobby.jpg') center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30}
-#lobby-box{background:rgba(255,255,255,0.85);padding:15px;border-radius:20px;text-align:center;width:280px}
-#lobbyCat{width:200px;height:200px}
-#lobby h1{color:#2e7d32;margin:5px 0 0;font-size:34px}
+#lobby{position:fixed;inset:0;background:url('lobby.jpg') center/cover no-repeat;display:flex;align-items:center;justify-content:center;z-index:30}
+#lobby-box{background:rgba(255,255,255,0.9);padding:15px;border-radius:20px;text-align:center;width:280px}
+#lobbyCat{width:200px;height:200px;display:block;margin:0 auto}
 </style>
 </head>
 <body>
-
-<div id="lobby">
-<div id="lobby-box">
-<!-- هنا القطة بتظهر من غير شاشة خضراء وهي بتلف -->
+<div id="lobby"><div id="lobby-box">
 <canvas id="lobbyCat" width="200" height="200"></canvas>
-<h1>C MAO</h1>
+<h1 style="color:#2e7d32;margin:5px 0">C MAO</h1>
 <p>القطة اللي بتلف - الكرات الذهبية</p>
-<button onclick="startGame()">▶ العب - شغل الصوت 🔊</button>
-<p style="font-size:12px">اسحب القطة، كل ما تشد أكتر، تلف أسرع وصوتها يبقى أسرع!</p>
-</div>
-</div>
-
+<button onclick="startGame()">▶ العب 🔊</button>
+</div></div>
 <canvas id="game"></canvas>
-<div id="hud">
-<div>🐱 C MAO - الكرات الذهبية 🪙</div>
-<div>النقاط: <span id="score">0</span> | القطط: <span id="cats">3</span></div>
-<div id="powerBar"><div id="powerFill"></div></div>
-<div id="powerText">اسحب القطة!</div>
-</div>
+<div id="hud"><div>🐱 C MAO - الكرات الذهبية 🪙</div><div>النقاط: <span id="score">0</span> | القطط: <span id="cats">3</span></div><div id="powerBar"><div id="powerFill"></div></div><div id="powerText">اسحب القطة!</div></div>
 <div id="msg"></div>
-
-<!-- فيديو القطة الاصلي - مخفي، بنشيل منه الأخضر -->
 <video id="catVideo" src="cmao.mp4" autoplay loop playsinline muted style="display:none"></video>
-<!-- صوت اللوبي = صوت نفس الفيديو -->
-<audio id="lobbyAudio" src="cmao.mp4" loop></audio>
-
 <script>
-// ===== صوت اللوبي =====
-let lobbyAudio=document.getElementById('lobbyAudio');
-let lobbyStarted=false;
-function startGame(){
-  document.getElementById('lobby').style.display='none';
-  // لما يضغط العب، نشغل صوت اللوبي مرة واحدة عشان المتصفح يسمح بالصوت
-  try{ lobbyAudio.play(); lobbyAudio.pause(); }catch(e){}
-}
-
-// ===== ازالة الشاشة الخضراء =====
-// بنرسم الفيديو في كانفس صغير ونشيل اي لون اخضر
 let catVideo=document.getElementById('catVideo');
-let tmpCanvas=document.createElement('canvas');
-let tmpCtx=tmpCanvas.getContext('2d');
-tmpCanvas.width=200; tmpCanvas.height=200;
-
-function removeGreen(targetCanvas){
-  let tCtx=targetCanvas.getContext('2d');
-  try{
-    tmpCtx.clearRect(0,0,200,200);
-    tmpCtx.drawImage(catVideo,0,0,200,200);
-    let imgData=tmpCtx.getImageData(0,0,200,200);
-    let d=imgData.data;
-    for(let i=0;i<d.length;i+=4){
-      let r=d[i], g=d[i+1], b=d[i+2];
-      // لو اللون اخضر قوي، امسحه وخليه شفاف
-      if(g>80 && g>r+30 && g>b+30){ d[i+3]=0; }
-    }
-    tmpCtx.putImageData(imgData,0,0);
-    tCtx.clearRect(0,0,targetCanvas.width,targetCanvas.height);
-    tCtx.drawImage(tmpCanvas,0,0);
-  }catch(e){}
-}
-
-// رسم القطة في اللوبي من غير اخضر وهي بتلف
 let lobbyCanvas=document.getElementById('lobbyCat');
+let lobbyCtx=lobbyCanvas.getContext('2d');
+let tmp1=document.createElement('canvas'); tmp1.width=200; tmp1.height=200;
+let tmp1Ctx=tmp1.getContext('2d');
+let tmp2=document.createElement('canvas'); tmp2.width=200; tmp2.height=200;
+let tmp2Ctx=tmp2.getContext('2d');
+function cleanGreen(c){
+  try{
+    c.clearRect(0,0,200,200); c.drawImage(catVideo,0,0,200,200);
+    let img=c.getImageData(0,0,200,200); let a=img.data;
+    for(let i=0;i<a.length;i+=4){ let r=a[i],g=a[i+1],b=a[i+2]; if(g>70 && g>r+25 && g>b+25){ a[i+3]=0; } }
+    c.putImageData(img,0,0); return true;
+  }catch(e){ return false; }
+}
 let lobbyAngle=0;
 function lobbyLoop(){
   if(document.getElementById('lobby').style.display!=='none'){
-    let tCtx=lobbyCanvas.getContext('2d');
-    tCtx.save(); tCtx.clearRect(0,0,200,200);
-    tCtx.translate(100,100); tCtx.rotate(lobbyAngle); tCtx.translate(-100,-100);
-    removeGreen(lobbyCanvas);
-    tCtx.restore();
-    // في اللوبي بتلف ببطء
-    lobbyAngle+=0.02;
+    if(catVideo.readyState>=2){
+      cleanGreen(tmp1Ctx); lobbyCtx.clearRect(0,0,200,200);
+      lobbyCtx.save(); lobbyCtx.translate(100,100); lobbyCtx.rotate(lobbyAngle);
+      lobbyCtx.drawImage(tmp1,-100,-100,200,200); lobbyCtx.restore(); lobbyAngle+=0.02;
+    } else { lobbyCtx.fillStyle='#000'; lobbyCtx.font='16px Arial'; lobbyCtx.textAlign='center'; lobbyCtx.fillText('جاري تحميل القطة...',100,100); }
   }
   requestAnimationFrame(lobbyLoop);
 }
 lobbyLoop();
-// شغل صوت اللوبي اول ما يلمس الشاشة
-document.addEventListener('touchstart',()=>{
-  if(!lobbyStarted){ lobbyStarted=true; try{ lobbyAudio.volume=0.8; lobbyAudio.play(); }catch(e){} }
-},{once:true});
-
-// ===== اللعبة =====
-let canvas=document.getElementById('game');
-let ctx=canvas.getContext('2d');
+let lobbyAudio=null;
+function startGame(){
+  document.getElementById('lobby').style.display='none';
+  try{ if(!lobbyAudio){ lobbyAudio=new Audio('cmao.mp4'); lobbyAudio.loop=true; } lobbyAudio.volume=0.9; lobbyAudio.play(); }catch(e){}
+}
+let canvas=document.getElementById('game'); let ctx=canvas.getContext('2d');
 canvas.width=innerWidth; canvas.height=innerHeight;
-let W=canvas.width, H=canvas.height;
-let groundY=H-60;
-let audioCtx=null;
-function playMao(rate){
-  // صوت الشد - بنغير سرعة صوت الفيديو نفسه
-  try{
-    lobbyAudio.playbackRate=rate;
-    if(lobbyAudio.paused) lobbyAudio.play();
-  }catch(e){}
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    let o=audioCtx.createOscillator(); let g=audioCtx.createGain();
-    o.type='sawtooth'; o.frequency.value=250*rate; g.gain.value=0.08;
-    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.12);
-  }catch(e){}
-}
-function playCoin(){
-  try{
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    let o=audioCtx.createOscillator(); let g=audioCtx.createGain();
-    o.type='sine'; o.frequency.value=1200; g.gain.value=0.2;
-    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.3);
-  }catch(e){}
-}
-
-// القطة فوق المقلاع - مش جواه
-let slingX=100, slingY=H-180;
-let cat={x:slingX, y:slingY-70, vx:0, vy:0, angle:0, spin:0, flying:false, dragging:false};
-let homeX=slingX, homeY=slingY-70;
-
+let W=canvas.width, H=canvas.height, groundY=H-60;
+let slingX=100, slingY=H-180; let homeX=slingX, homeY=slingY-70;
+let cat={x:homeX,y:homeY,vx:0,vy:0,angle:0,spin:0,flying:false,dragging:false};
 let pillars=[
   {x:W*0.55,w:30,h:180,ball:{x:0,y:0,r:18,fallen:false,vy:0,counted:false},hp:1},
   {x:W*0.72,w:30,h:240,ball:{x:0,y:0,r:18,fallen:false,vy:0,counted:false},hp:1},
@@ -152,69 +82,40 @@ function moveDrag(e){
   if(!isDragging) return; if(e.touches) e.preventDefault();
   let p=getPos(e); cat.x=Math.max(40,Math.min(homeX+20,p.x)); cat.y=Math.max(homeY-120,Math.min(homeY+80,p.y));
   let dx=homeX-cat.x, dy=homeY-cat.y; power=Math.min(100,Math.hypot(dx,dy));
-  cat.spin=power*5; cat.angle+=cat.spin/100;
-  let rate=0.5+power/100;
+  cat.spin=power*5; cat.angle+=cat.spin/100; let rate=0.5+power/100;
   document.getElementById('powerFill').style.width=power+'%';
-  document.getElementById('powerText').innerText='شد: '+Math.round(power)+'% | صوت: '+rate.toFixed(1)+'x | دوران: '+Math.round(cat.spin);
-  // الصوت بيزيد مع الشد - صوت الفيديو نفسه
-  playMao(rate);
+  document.getElementById('powerText').innerText='شد: '+Math.round(power)+'% | صوت: '+rate.toFixed(1)+'x';
+  if(lobbyAudio){ try{lobbyAudio.playbackRate=rate;}catch(e){} }
 }
 canvas.addEventListener('touchend',endDrag); canvas.addEventListener('mouseup',endDrag);
 function endDrag(){
   if(!isDragging) return; isDragging=false; cat.dragging=false;
   let dx=homeX-cat.x, dy=homeY-cat.y; power=Math.min(100,Math.hypot(dx,dy));
-  let rate=0.5+power/100; cat.vx=dx*0.22; cat.vy=dy*0.22-2; cat.flying=true; cat.spin=power*5;
-  playMao(rate);
+  cat.vx=dx*0.22; cat.vy=dy*0.22-2; cat.flying=true; cat.spin=power*5;
   document.getElementById('powerFill').style.width='0%';
+  if(lobbyAudio){ try{lobbyAudio.playbackRate=0.5+power/100;}catch(e){} }
 }
 function showMsg(t){ let m=document.getElementById('msg'); m.innerHTML=t+'<br><button onclick="location.reload()">العب تاني 🔄</button>'; m.style.display='block'; }
 function resetCat(){ cat={x:homeX,y:homeY,vx:0,vy:0,angle:0,spin:0,flying:false,dragging:false}; document.getElementById('cats').innerText=catsLeft; }
-
-function drawCatInGame(){
-  try{
-    tmpCtx.clearRect(0,0,200,200);
-    tmpCtx.drawImage(catVideo,0,0,200,200);
-    let imgData=tmpCtx.getImageData(0,0,200,200);
-    let d=imgData.data;
-    for(let i=0;i<d.length;i+=4){
-      let r=d[i], g=d[i+1], b=d[i+2];
-      if(g>80 && g>r+30 && g>b+30){ d[i+3]=0; }
-    }
-    tmpCtx.putImageData(imgData,0,0);
-    ctx.save(); ctx.translate(cat.x,cat.y); ctx.rotate(cat.angle);
-    ctx.drawImage(tmpCanvas,-50,-50,100,100);
-    ctx.restore();
-  }catch(e){
-    ctx.font='40px Arial'; ctx.fillText('🐱',cat.x,cat.y);
-  }
-}
-
 function loop(){
-  ctx.clearRect(0,0,W,H);
-  // خلفية اللعبة
-  ctx.fillStyle='#87CEEB'; ctx.fillRect(0,0,W,H);
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#87CEEB'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#3d9b2e'; ctx.fillRect(0,groundY,W,H-groundY);
-  // المقلاع
   ctx.strokeStyle='#5b2c00'; ctx.lineWidth=8;
   ctx.beginPath(); ctx.moveTo(slingX-20,groundY); ctx.lineTo(slingX,slingY); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(slingX+20,groundY); ctx.lineTo(slingX,slingY); ctx.stroke();
-  // حبل من المقلاع للقطة فوق المقلاع
-  if(cat.dragging){
-    ctx.strokeStyle='red'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.moveTo(slingX,slingY); ctx.lineTo(cat.x,cat.y); ctx.stroke();
-  }
+  if(cat.dragging){ ctx.strokeStyle='red'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(slingX,slingY); ctx.lineTo(cat.x,cat.y); ctx.stroke(); }
   pillars.forEach(p=>{
     if(p.hp>0){ ctx.fillStyle='#8B4513'; ctx.fillRect(p.x,groundY-p.h,p.w,p.h); }
     let b=p.ball;
-    if(!b.fallen && p.hp>0){ ctx.fillStyle='gold'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); }
-    else if(b.fallen && b.y<groundY){ b.vy+=0.8; b.y+=b.vy; b.x+=1; ctx.fillStyle='gold'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill(); if(b.y>=groundY-20 && !b.counted){ b.counted=true; score+=100; playCoin(); document.getElementById('score').innerText=score; if(score>=300) showMsg('فزت! 🎉 C MAO هي البطل!'); } }
+    if(!b.fallen && p.hp>0){ ctx.fillStyle='gold'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill(); }
+    else if(b.fallen && b.y<groundY){ b.vy+=0.8; b.y+=b.vy; b.x+=1; ctx.fillStyle='gold'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill(); if(b.y>=groundY-20 && !b.counted){ b.counted=true; score+=100; document.getElementById('score').innerText=score; if(score>=300) showMsg('فزت! 🎉 C MAO هي البطل!'); } }
   });
   if(cat.flying){
     cat.vy+=0.5; cat.x+=cat.vx; cat.y+=cat.vy; cat.angle+=cat.spin/100; cat.spin*=0.99;
-    pillars.forEach(p=>{ if(p.hp>0 && cat.x>p.x-30 && cat.x<p.x+p.w+30 && cat.y>groundY-p.h-30 && cat.y<groundY){ if(cat.spin>200){p.hp=0; playMao(2);} else {cat.vx*=-0.5;} p.ball.fallen=true; }});
+    pillars.forEach(p=>{ if(p.hp>0 && cat.x>p.x-30 && cat.x<p.x+p.w+30 && cat.y>groundY-p.h-30 && cat.y<groundY){ if(cat.spin>200){p.hp=0;} else {cat.vx*=-0.5;} p.ball.fallen=true; }});
     if(cat.y>groundY-20 || cat.x>W+50){ catsLeft--; document.getElementById('cats').innerText=catsLeft; if(catsLeft>0 && score<300) resetCat(); else if(score<300) showMsg('خلصت القطط! 😿'); }
   }
-  drawCatInGame();
+  if(catVideo.readyState>=2){ cleanGreen(tmp2Ctx); ctx.save(); ctx.translate(cat.x,cat.y); ctx.rotate(cat.angle); ctx.drawImage(tmp2,-50,-50,100,100); ctx.restore(); }
   requestAnimationFrame(loop);
 }
 loop();
